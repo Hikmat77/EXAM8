@@ -65,7 +65,7 @@ public class EventRepository(ApplicationDbContext appDbContext) : IEventReposito
         };
 
         return await ordered
-            .Skip((page - 1) * pageSize)
+            .Skip((int)Math.Min((long)(page - 1) * pageSize, int.MaxValue))
             .Take(pageSize)
             .Select(x => new EventDto
             {
@@ -133,7 +133,7 @@ public class EventRepository(ApplicationDbContext appDbContext) : IEventReposito
             .AsNoTracking()
             .Where(x => x.EventId == eventId)
             .OrderByDescending(x => x.CreatedAt)
-            .Skip((page - 1) * pageSize)
+            .Skip((int)Math.Min((long)(page - 1) * pageSize, int.MaxValue))
             .Take(pageSize)
             .ToListAsync();
     }

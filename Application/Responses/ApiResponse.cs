@@ -9,9 +9,11 @@ public interface IApiResponse
 
 public class ApiResponse<T> : IApiResponse
 {
-    public HttpStatusCode StatusCode {get; set;}
-    public string? Message {get; set;}
-    public T? Data {get; set;}
+    public HttpStatusCode StatusCode { get; set; }
+    public bool Success => (int)StatusCode < 400;
+    public string? Message { get; set; }
+    public T? Data { get; set; }
+    public List<string> Errors { get; set; } = [];
 
     public ApiResponse(HttpStatusCode statusCode, string message, T data)
     {

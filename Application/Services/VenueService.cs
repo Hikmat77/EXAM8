@@ -2,6 +2,7 @@ using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
 using Domain.Entities;
+using Domain.Filters;
 using Domain.Interfaces;
 using System.Net;
 
@@ -32,10 +33,10 @@ public class VenueService(IVenueRepository venueRepository) : IVenueService
         return new ApiResponse<VenueDto>(HttpStatusCode.Created, "Venue created.", result);
     }
 
-    public async Task<ApiResponse<List<VenueDto>>> GetAllAsync()
+    public async Task<ApiResponse<PagedResult<VenueDto>>> GetAllAsync(VenueFilter filter)
     {
-        var venues = await repository.GetAllAsync();
-        var result = venues.Select(x => new VenueDto()
+        var venues = await repository.GetAllAsync(filter);
+        var result = venues.Items.Select(x => new VenueDto()
         {
             Id = x.Id,
             Name = x.Name,
@@ -43,7 +44,15 @@ public class VenueService(IVenueRepository venueRepository) : IVenueService
             City = x.City,
             Capacity = x.Capacity
         }).ToList();
-        return new ApiResponse<List<VenueDto>>(HttpStatusCode.OK, "List of venues.", result);
+        var data = new PagedResult<VenueDto>
+        {
+            Items = result,
+            Page = filter.Page,
+            PageSize = filter.PageSize,
+            TotalCount = venues.TotalCount,
+            TotalPages = (int)Math.Ceiling(venues.TotalCount / (double)filter.PageSize)
+        };
+        return new ApiResponse<PagedResult<VenueDto>>(HttpStatusCode.OK, "List of venues.", data);
     }
 
     public async Task<ApiResponse<string>> DeleteAsync(int id)

@@ -1,11 +1,14 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Domain.Filters;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("venues")]
 public class VenuesController(
     IVenueService venueService,
@@ -15,6 +18,7 @@ public class VenuesController(
     private ILogger<VenuesController> _logger = logger;
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ApiResponse<VenueDto>> Create(VenueCreateDto dto)
     {
         _logger.LogInformation("POST venues {date}", DateTime.Now);
@@ -22,13 +26,15 @@ public class VenuesController(
     }
 
     [HttpGet]
-    public async Task<ApiResponse<List<VenueDto>>> GetAll()
+    [AllowAnonymous]
+    public async Task<ApiResponse<PagedResult<VenueDto>>> GetAll([FromQuery] VenueFilter filter)
     {
-        _logger.LogInformation("GET venues {date}", DateTime.Now);
-        return await service.GetAllAsync();
+        _logger.LogInformation("GET venues page={page} pageSize={pageSize} {date}", filter.Page, filter.PageSize, DateTime.Now);
+        return await service.GetAllAsync(filter);
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<ApiResponse<string>> Delete(int id)
     {
         _logger.LogInformation("DELETE venues/{id} {date}", id, DateTime.Now);

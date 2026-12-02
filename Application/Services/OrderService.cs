@@ -11,6 +11,9 @@ public class OrderService(IOrderRepository orderRepository) : IOrderService
 {
     private IOrderRepository repository = orderRepository;
 
+    public Task<bool> OwnsAsync(int orderId, string email) =>
+        repository.BelongsToAttendeeAsync(orderId, email);
+
     public async Task<ApiResponse<OrderDto>> CreateAsync(CreateOrderDto dto)
     {
         if (dto.Items.Count == 0 || dto.Items.Any(x => x.Quantity <= 0))

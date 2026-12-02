@@ -1,5 +1,6 @@
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.Filters;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,12 +17,26 @@ public class OrganizerRepository(ApplicationDbContext appDbContext) : IOrganizer
         return organizer;
     }
 
-    public async Task<List<Organizer>> GetAllAsync()
+    public async Task<(List<Organizer> Items, int TotalCount)> GetAllAsync(OrganizerFilter filter)
     {
-        return await _context.Organizers
-            .AsNoTracking()
-            .OrderBy(x => x.Id)
+        var query = _context.Organizers.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(filter.CompanyName))
+        {
+            var companyName = filter.CompanyName.Trim();
+            query = query.Where(x => EF.Functions.ILike(x.CompanyName, $"%{companyName}%"));
+        }
+        if (!string.IsNullOrWhiteSpace(filter.ContactEmail))
+        {
+            var contactEmail = filter.ContactEmail.Trim();
+            query = query.Where(x => EF.Functions.ILike(x.ContactEmail, $"%{contactEmail}%"));
+        }
+
+        var totalCount = await query.CountAsync();
+        var items = await query.OrderBy(x => x.Id)
+            .Skip(filter.Skip)
+            .Take(filter.PageSize)
             .ToListAsync();
+        return (items, totalCount);
     }
 
     public async Task<Organizer?> GetAsync(int id)

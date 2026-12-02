@@ -13,14 +13,15 @@ public class AttendeeService(IAttendeeRepository attendeeRepository) : IAttendee
 
     public async Task<ApiResponse<AttendeeDto>> CreateAsync(AttendeeCreateDto dto)
     {
-        if (await repository.GetByEmailAsync(dto.Email) != null)
+        var email = dto.Email.Trim().ToLowerInvariant();
+        if (await repository.GetByEmailAsync(email) != null)
         {
             return new ApiResponse<AttendeeDto>(HttpStatusCode.Conflict, "Attendee email already exists.");
         }
         var attendee = new Attendee()
         {
-            FullName = dto.FullName,
-            Email = dto.Email,
+            FullName = dto.FullName.Trim(),
+            Email = email,
             RegisteredAt = DateTime.UtcNow
         };
         var res = await repository.AddAsync(attendee);
@@ -32,6 +33,12 @@ public class AttendeeService(IAttendeeRepository attendeeRepository) : IAttendee
             RegisteredAt = res.RegisteredAt
         };
         return new ApiResponse<AttendeeDto>(HttpStatusCode.Created, "Attendee created.", result);
+    }
+
+    public async Task<bool> OwnsAsync(int attendeeId, string email)
+    {
+        var attendee = await repository.GetByEmailAsync(email);
+        return attendee?.Id == attendeeId;
     }
 
     public async Task<ApiResponse<PagedResult<AttendeeDto>>> GetPagedAsync(int page, int pageSize)

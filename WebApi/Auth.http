@@ -1,0 +1,26 @@
+@baseUrl = http://localhost:5263
+@username = admin@example.com
+@password = ReplaceWithAValidPassword123!
+@token = paste-jwt-token-here
+
+### Register (the first account is Admin)
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+
+### Authenticated logout
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{token}}

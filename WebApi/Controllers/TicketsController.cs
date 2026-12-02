@@ -1,11 +1,13 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("tickets")]
 public class TicketsController(
     ITicketService ticketService,
@@ -15,6 +17,7 @@ public class TicketsController(
     private ILogger<TicketsController> _logger = logger;
 
     [HttpGet("{code}")]
+    [AllowAnonymous]
     public async Task<ApiResponse<TicketDto>> Get(Guid code)
     {
         _logger.LogInformation("GET tickets/{code} {date}", code, DateTime.Now);
@@ -22,6 +25,7 @@ public class TicketsController(
     }
 
     [HttpPost("{code}/check-in")]
+    [Authorize(Roles = "Admin")]
     public async Task<ApiResponse<string>> CheckIn(Guid code)
     {
         _logger.LogInformation("POST tickets/{code}/check-in {date}", code, DateTime.Now);

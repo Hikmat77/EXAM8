@@ -18,7 +18,9 @@ public class AttendeeRepository(ApplicationDbContext appDbContext) : IAttendeeRe
 
     public async Task<Attendee?> GetByEmailAsync(string email)
     {
-        return await _context.Attendees.FirstOrDefaultAsync(x => x.Email == email);
+        var normalizedEmail = email.Trim().ToLower();
+        return await _context.Attendees
+            .FirstOrDefaultAsync(x => x.Email.ToLower() == normalizedEmail);
     }
 
     public async Task<Attendee?> GetAsync(int id)
@@ -39,7 +41,7 @@ public class AttendeeRepository(ApplicationDbContext appDbContext) : IAttendeeRe
             .AsNoTracking()
             .Include(x => x.Profile)
             .OrderBy(x => x.Id)
-            .Skip((page - 1) * pageSize)
+            .Skip((int)Math.Min((long)(page - 1) * pageSize, int.MaxValue))
             .Take(pageSize)
             .ToListAsync();
     }
@@ -63,7 +65,7 @@ public class AttendeeRepository(ApplicationDbContext appDbContext) : IAttendeeRe
             .ThenInclude(x => x.TicketType)
             .ThenInclude(x => x.Event)
             .OrderByDescending(x => x.CreatedAt)
-            .Skip((page - 1) * pageSize)
+            .Skip((int)Math.Min((long)(page - 1) * pageSize, int.MaxValue))
             .Take(pageSize)
             .ToListAsync();
     }

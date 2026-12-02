@@ -1,5 +1,6 @@
 using Domain.Entities;
 using Domain.Interfaces;
+using Domain.Filters;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,12 +17,26 @@ public class VenueRepository(ApplicationDbContext appDbContext) : IVenueReposito
         return venue;
     }
 
-    public async Task<List<Venue>> GetAllAsync()
+    public async Task<(List<Venue> Items, int TotalCount)> GetAllAsync(VenueFilter filter)
     {
-        return await _context.Venues
-            .AsNoTracking()
-            .OrderBy(x => x.Id)
+        var query = _context.Venues.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(filter.Name))
+        {
+            var name = filter.Name.Trim();
+            query = query.Where(x => EF.Functions.ILike(x.Name, $"%{name}%"));
+        }
+        if (!string.IsNullOrWhiteSpace(filter.City))
+        {
+            var city = filter.City.Trim();
+            query = query.Where(x => EF.Functions.ILike(x.City, $"%{city}%"));
+        }
+
+        var totalCount = await query.CountAsync();
+        var items = await query.OrderBy(x => x.Id)
+            .Skip(filter.Skip)
+            .Take(filter.PageSize)
             .ToListAsync();
+        return (items, totalCount);
     }
 
     public async Task<Venue?> GetWithEventsAsync(int id)

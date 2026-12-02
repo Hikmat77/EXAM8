@@ -14,6 +14,12 @@ public class OrderRepository(ApplicationDbContext appDbContext) : IOrderReposito
         return await _context.Attendees.AnyAsync(x => x.Id == attendeeId);
     }
 
+    public Task<bool> BelongsToAttendeeAsync(int orderId, string email)
+    {
+        return _context.Orders.AnyAsync(order =>
+            order.Id == orderId && order.Attendee.Email == email);
+    }
+
     public async Task<List<TicketType>> GetTicketTypesAsync(List<int> ticketTypeIds)
     {
         return await _context.TicketTypes

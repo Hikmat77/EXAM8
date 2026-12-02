@@ -10,7 +10,9 @@ public class EventUpdateDto
      public string? Description { get; set; }
     public DateTime StartDate { get; set; }
     public DateTime EndDate { get; set; }
+    [Range(1, int.MaxValue)]
     public int VenueId { get; set; }
+    [Range(1, int.MaxValue)]
     public int OrganizerId { get; set; }
     public List<int> CategoryIds { get; set; } = new();
 }

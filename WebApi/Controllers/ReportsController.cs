@@ -1,11 +1,13 @@
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace WebApi.Controllers;
 
 [ApiController]
+[Authorize(Roles = "Admin")]
 [Route("reports")]
 public class ReportsController(
     IReportService reportService,
