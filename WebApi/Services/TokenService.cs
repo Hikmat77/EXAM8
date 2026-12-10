@@ -8,17 +8,20 @@ namespace WebApi.Services;
 
 public sealed class TokenService(IConfiguration configuration)
 {
-    public string CreateToken(AppUser user)
+    public string CreateToken(AppUser user, IList<string> roles)
     {
         var key = configuration["Jwt:Key"]
             ?? throw new InvalidOperationException("JWT signing key is not configured.");
-        var claims = new[]
+        var username = user.UserName ?? string.Empty;
+        var claims = new List<Claim>
         {
-            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new Claim(JwtRegisteredClaimNames.UniqueName, user.Username),
-            new Claim(ClaimTypes.Name, user.Username),
-            new Claim(ClaimTypes.Role, user.Role)
+            new(JwtRegisteredClaimNames.Sub, user.Id),
+            new(JwtRegisteredClaimNames.UniqueName, username),
+            new(ClaimTypes.Name, username)
         };
+        foreach (var role in roles)
+            claims.Add(new Claim(ClaimTypes.Role, role));
+
         var credentials = new SigningCredentials(
             new SymmetricSecurityKey(Encoding.UTF8.GetBytes(key)),
             SecurityAlgorithms.HmacSha256);
