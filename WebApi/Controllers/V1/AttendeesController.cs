@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
@@ -6,11 +7,12 @@ using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using System.Net;
 
-namespace WebApi.Controllers;
+namespace WebApi.Controllers.V1;
 
 [ApiController]
+[ApiVersion("1.0")]
 [Authorize]
-[Route("attendees")]
+[Route("api/v{version:apiVersion}/attendees")]
 public class AttendeesController(
     IAttendeeService attendeeService,
     ILogger<AttendeesController> logger) : ControllerBase

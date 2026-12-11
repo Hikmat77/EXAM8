@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Caching.Memory;
+using System.Text.Json;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
@@ -8,8 +10,9 @@ using System.Net;
 
 namespace Application.Services;
 
-public class OrganizerService(IOrganizerRepository organizerRepository) : IOrganizerService
+public class OrganizerService(IOrganizerRepository organizerRepository, IMemoryCache memoryCache) : IOrganizerService
 {
+    private readonly IMemoryCache _cache = memoryCache;
     private IOrganizerRepository repository = organizerRepository;
 
     public async Task<ApiResponse<OrganizerDto>> CreateAsync(OrganizerCreateDto dto)
@@ -21,6 +24,7 @@ public class OrganizerService(IOrganizerRepository organizerRepository) : IOrgan
             Phone = dto.Phone
         };
         var res = await repository.AddAsync(organizer);
+        _cache.Remove(CacheKeys.Version);
         var result = new OrganizerDto()
         {
             Id = res.Id,
@@ -33,23 +37,32 @@ public class OrganizerService(IOrganizerRepository organizerRepository) : IOrgan
 
     public async Task<ApiResponse<PagedResult<OrganizerDto>>> GetAllAsync(OrganizerFilter filter)
     {
-        var organizers = await repository.GetAllAsync(filter);
-        var result = organizers.Items.Select(x => new OrganizerDto()
+        var version = _cache.GetOrCreate(CacheKeys.Version, _ => Guid.NewGuid());
+        var cacheKey = $"organizer:getall:{version}:" + JsonSerializer.Serialize(new { filter });
+
+        return (await _cache.GetOrCreateAsync(cacheKey, async entry =>
         {
-            Id = x.Id,
-            CompanyName = x.CompanyName,
-            ContactEmail = x.ContactEmail,
-            Phone = x.Phone
-        }).ToList();
-        var data = new PagedResult<OrganizerDto>
-        {
-            Items = result,
-            Page = filter.Page,
-            PageSize = filter.PageSize,
-            TotalCount = organizers.TotalCount,
-            TotalPages = (int)Math.Ceiling(organizers.TotalCount / (double)filter.PageSize)
-        };
-        return new ApiResponse<PagedResult<OrganizerDto>>(HttpStatusCode.OK, "List of organizers.", data);
+            entry.SlidingExpiration = TimeSpan.FromMinutes(2);
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+
+            var organizers = await repository.GetAllAsync(filter);
+            var result = organizers.Items.Select(x => new OrganizerDto()
+            {
+                Id = x.Id,
+                CompanyName = x.CompanyName,
+                ContactEmail = x.ContactEmail,
+                Phone = x.Phone
+            }).ToList();
+            var data = new PagedResult<OrganizerDto>
+            {
+                Items = result,
+                Page = filter.Page,
+                PageSize = filter.PageSize,
+                TotalCount = organizers.TotalCount,
+                TotalPages = (int)Math.Ceiling(organizers.TotalCount / (double)filter.PageSize)
+            };
+            return new ApiResponse<PagedResult<OrganizerDto>>(HttpStatusCode.OK, "List of organizers.", data);
+        }))!;
     }
 
     public async Task<ApiResponse<List<EventDto>>> GetEventsAsync(int organizerId)

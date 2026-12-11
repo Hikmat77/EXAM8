@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
@@ -5,11 +6,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Net;
 
-namespace WebApi.Controllers;
+namespace WebApi.Controllers.V2;
 
 [ApiController]
+[ApiVersion("2.0")]
 [Authorize]
-[Route("orders")]
+[Route("api/v{version:apiVersion}/orders")]
 public class OrdersController(
     IOrderService orderService,
     IAttendeeService attendeeService,

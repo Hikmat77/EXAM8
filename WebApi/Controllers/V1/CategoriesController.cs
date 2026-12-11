@@ -1,12 +1,14 @@
+using Asp.Versioning;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WebApi.Controllers;
+namespace WebApi.Controllers.V1;
 
 [ApiController]
-[Route("categories")]
+[ApiVersion("1.0")]
+[Route("api/v{version:apiVersion}/categories")]
 public class CategoriesController(
     ICategoryService categoryService,
     ILogger<CategoriesController> logger) : ControllerBase

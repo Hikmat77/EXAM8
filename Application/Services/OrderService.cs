@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
@@ -7,8 +8,9 @@ using System.Net;
 
 namespace Application.Services;
 
-public class OrderService(IOrderRepository orderRepository) : IOrderService
+public class OrderService(IOrderRepository orderRepository, IMemoryCache memoryCache) : IOrderService
 {
+    private readonly IMemoryCache _cache = memoryCache;
     private IOrderRepository repository = orderRepository;
 
     public Task<bool> OwnsAsync(int orderId, string email) =>
@@ -70,6 +72,7 @@ public class OrderService(IOrderRepository orderRepository) : IOrderService
         try
         {
             var order = await repository.CreateAsync(dto.AttendeeId, items);
+            _cache.Remove(CacheKeys.Version);
             var result = new OrderDto()
             {
                 Id = order.Id,
@@ -136,6 +139,7 @@ public class OrderService(IOrderRepository orderRepository) : IOrderService
         order.Status = OrderStatus.Paid;
         order.PaidAt = DateTime.UtcNow;
         await repository.UpdateAsync();
+        _cache.Remove(CacheKeys.Version);
         return new ApiResponse<string>(HttpStatusCode.OK, "Order paid.", "Order paid.");
     }
 
@@ -156,6 +160,7 @@ public class OrderService(IOrderRepository orderRepository) : IOrderService
         }
         order.Status = OrderStatus.Cancelled;
         await repository.UpdateAsync();
+        _cache.Remove(CacheKeys.Version);
         return new ApiResponse<string>(HttpStatusCode.OK, "Order cancelled.", "Order cancelled.");
     }
 }

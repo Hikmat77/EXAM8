@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
@@ -5,11 +6,12 @@ using Domain.Filters;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WebApi.Controllers;
+namespace WebApi.Controllers.V1;
 
 [ApiController]
+[ApiVersion("1.0")]
 [Authorize]
-[Route("venues")]
+[Route("api/v{version:apiVersion}/venues")]
 public class VenuesController(
     IVenueService venueService,
     ILogger<VenuesController> logger) : ControllerBase

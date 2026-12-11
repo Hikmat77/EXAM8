@@ -1,14 +1,16 @@
+using Asp.Versioning;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace WebApi.Controllers;
+namespace WebApi.Controllers.V2;
 
 [ApiController]
+[ApiVersion("2.0")]
 [Authorize]
-[Route("tickets")]
+[Route("api/v{version:apiVersion}/tickets")]
 public class TicketsController(
     ITicketService ticketService,
     ILogger<TicketsController> logger) : ControllerBase

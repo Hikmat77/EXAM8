@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Caching.Memory;
+using System.Text.Json;
 using Application.DTOs;
 using Application.Interfaces;
 using Application.Responses;
@@ -9,8 +11,10 @@ namespace Application.Services;
 
 public class EventService(
     IEventRepository eventRepository,
-    IEventQueryRepository eventQueryRepository) : IEventService
+    IEventQueryRepository eventQueryRepository,
+    IMemoryCache memoryCache) : IEventService
 {
+    private readonly IMemoryCache _cache = memoryCache;
     private IEventRepository repository = eventRepository;
     private IEventQueryRepository queryRepository = eventQueryRepository;
 
@@ -18,22 +22,31 @@ public class EventService(
         string? city, int? categoryId, DateTime? dateFrom, DateTime? dateTo, decimal? maxPrice,
         string? search, int page, int pageSize, string sortBy, string sortDir)
     {
-        page = Math.Max(1, page);
-        pageSize = Math.Clamp(pageSize, 1, 100);
-        dateFrom = dateFrom.HasValue ? ToUtc(dateFrom.Value) : null;
-        dateTo = dateTo.HasValue ? ToUtc(dateTo.Value) : null;
-        var result = await queryRepository.GetPublishedAsync(
-            city, categoryId, dateFrom, dateTo, maxPrice, search, page, pageSize, sortBy, sortDir);
-        var total = await repository.CountPublishedAsync(city, categoryId, dateFrom, dateTo, maxPrice, search);
-        var data = new PagedResult<EventDto>()
+        var version = _cache.GetOrCreate(CacheKeys.Version, _ => Guid.NewGuid());
+        var cacheKey = $"event:get:{version}:" + JsonSerializer.Serialize(new { city, categoryId, dateFrom, dateTo, maxPrice, search, page, pageSize, sortBy, sortDir });
+
+        return (await _cache.GetOrCreateAsync(cacheKey, async entry =>
         {
-            Items = result,
-            Page = page,
-            PageSize = pageSize,
-            TotalCount = total,
-            TotalPages = (int)Math.Ceiling(total / (double)pageSize)
-        };
-        return new ApiResponse<PagedResult<EventDto>>(HttpStatusCode.OK, "List of events.", data);
+            entry.SlidingExpiration = TimeSpan.FromMinutes(2);
+            entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30);
+
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+            dateFrom = dateFrom.HasValue ? ToUtc(dateFrom.Value) : null;
+            dateTo = dateTo.HasValue ? ToUtc(dateTo.Value) : null;
+            var result = await queryRepository.GetPublishedAsync(
+                city, categoryId, dateFrom, dateTo, maxPrice, search, page, pageSize, sortBy, sortDir);
+            var total = await repository.CountPublishedAsync(city, categoryId, dateFrom, dateTo, maxPrice, search);
+            var data = new PagedResult<EventDto>()
+            {
+                Items = result,
+                Page = page,
+                PageSize = pageSize,
+                TotalCount = total,
+                TotalPages = (int)Math.Ceiling(total / (double)pageSize)
+            };
+            return new ApiResponse<PagedResult<EventDto>>(HttpStatusCode.OK, "List of events.", data);
+        }))!;
     }
 
     public async Task<ApiResponse<EventDetailsDto>> GetDetailsAsync(int id)
@@ -123,6 +136,7 @@ public class EventService(
             City = await repository.GetVenueCityAsync(dto.VenueId) ?? string.Empty,
             Status = res.Status
         };
+        _cache.Remove(CacheKeys.Version);
         return new ApiResponse<EventDto>(HttpStatusCode.Created, "Event created.", result);
     }
 
@@ -172,6 +186,7 @@ public class EventService(
             City = await repository.GetVenueCityAsync(dto.VenueId) ?? string.Empty,
             Status = entity.Status
         };
+        _cache.Remove(CacheKeys.Version);
         return new ApiResponse<EventDto>(HttpStatusCode.OK, "Event updated.", result);
     }
 
@@ -192,6 +207,7 @@ public class EventService(
         }
         entity.Status = EventStatus.Published;
         await repository.UpdateAsync();
+        _cache.Remove(CacheKeys.Version);
         return new ApiResponse<string>(HttpStatusCode.OK, "Event published.", "Event published.");
     }
 
@@ -217,6 +233,7 @@ public class EventService(
             order.Status = OrderStatus.Cancelled;
         }
         await repository.UpdateAsync();
+        _cache.Remove(CacheKeys.Version);
         return new ApiResponse<string>(HttpStatusCode.OK, "Event cancelled.", "Event cancelled.");
     }
 
@@ -229,6 +246,7 @@ public class EventService(
         }
         entity.IsDeleted = true;
         await repository.UpdateAsync();
+        _cache.Remove(CacheKeys.Version);
         return new ApiResponse<string>(HttpStatusCode.OK, "Event deleted.", "Event deleted.");
     }
 
@@ -251,6 +269,7 @@ public class EventService(
             Quantity = dto.Quantity
         };
         var res = await repository.AddTicketTypeAsync(ticketType);
+        _cache.Remove(CacheKeys.Version);
         var result = new TicketTypeDto()
         {
             Id = res.Id,
@@ -320,6 +339,7 @@ public class EventService(
             Comment = dto.Comment
         };
         var res = await repository.AddReviewAsync(review);
+        _cache.Remove(CacheKeys.Version);
         var result = new ReviewDto()
         {
             Id = res.Id,
